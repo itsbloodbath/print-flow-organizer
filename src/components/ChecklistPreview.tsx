@@ -165,6 +165,7 @@ function JobLine({ job, measure = false }: { job: Job; measure?: boolean }) {
   return <div className="paper-job" data-measure-job={measure ? job.id : undefined}>
     <span className="paper-check" aria-hidden="true" />
     <div className="min-w-0">
+      {job.number && <div className="paper-job-number" title={job.number}>{job.number}</div>}
       <div className="paper-job-name" title={job.name}>{job.name}</div>
       {job.customer && <div className="paper-customer" title={job.customer}>{job.customer}</div>}
     </div>

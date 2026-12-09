@@ -21,7 +21,7 @@ export function ColumnMapping({ csv, mapping, setMapping, onClose, onApply }: {
         {(Object.keys(fields) as Field[]).map(field => <label key={field} className="grid gap-1.5 text-sm font-semibold">
           {fields[field]}
           <select className="flow-select font-normal" value={mapping[field]} onChange={event => setMapping({ ...mapping, [field]: Number(event.target.value) })}>
-            <option value={-1} disabled>Select a column</option>
+            <option value={-1} disabled={field !== 'number'}>{field === 'number' ? 'No job number column' : 'Select a column'}</option>
             {csv.headers.map((header, index) => <option key={index} value={index} disabled={Object.entries(mapping).some(([other, selected]) => other !== field && selected === index)}>{header || `Unnamed column ${index + 1}`}</option>)}
           </select>
         </label>)}

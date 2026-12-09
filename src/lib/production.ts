@@ -1,6 +1,7 @@
 export const fields = {
   location: 'Location',
   due: 'Due date',
+  number: 'Job number',
   job: 'Job name',
   customer: 'Customer name',
 };
@@ -8,7 +9,7 @@ export const fields = {
 export type Field = keyof typeof fields;
 export type Mapping = Record<Field, number>;
 export type Csv = { headers: string[]; rows: string[][] };
-export type Job = { id: number; name: string; customer: string; due: string; date: number | null };
+export type Job = { id: number; number: string; name: string; customer: string; due: string; date: number | null };
 export const shopNames = { CC: 'Coal City', M: 'Morris', O: 'Ottawa', P: 'Plainfield', unassigned: 'No shop assigned' } as const;
 export type Shop = keyof typeof shopNames;
 export const shopOrder = Object.keys(shopNames) as Shop[];
@@ -58,6 +59,7 @@ export function parseCsv(source: string): Csv {
 const aliases: Record<Field, string[]> = {
   location: ['location', 'productionlocation', 'currentlocation', 'joblocation', 'worklocation', 'department', 'workcenter', 'workcentre', 'station'],
   due: ['wanteddate', 'duedate', 'due', 'jobduedate', 'productionduedate', 'deliverydate', 'daterequired', 'deadline', 'datedue', 'promiseddate', 'requireddate'],
+  number: ['documentno', 'documentnumber', 'jobnumber', 'jobno'],
   job: ['documenttitle', 'jobname', 'jobtitle', 'jobdescription', 'job', 'projectname', 'ordername', 'title', 'description'],
   customer: ['account', 'customername', 'customer', 'clientname', 'client', 'companyname', 'company', 'accountname'],
 };
@@ -69,9 +71,11 @@ export function matchHeaders(headers: string[]): Mapping {
   ])) as Mapping;
 }
 
-export function validMapping(mapping: Mapping) {
-  const columns = Object.values(mapping);
-  return columns.every(index => index >= 0) && new Set(columns).size === columns.length;
+export function validMapping({ number, ...required }: Mapping) {
+  const columns = Object.values(required);
+  if (columns.some(index => index < 0)) return false;
+  if (number >= 0) columns.push(number);
+  return new Set(columns).size === columns.length;
 }
 
 function dateKey(value: string): number | null {
@@ -107,7 +111,14 @@ export function organizeJobs(csv: Csv, mapping: Mapping) {
     const shop = key === 'laser engraving' ? 'M' : prefix ?? 'unassigned';
     const group = groups.get(key) ?? { key, name: location || 'Unassigned', shop, jobs: [] };
     const due = row[mapping.due] ?? '';
-    group.jobs.push({ id, due, date: dateKey(due), name: row[mapping.job] || 'Untitled job', customer: row[mapping.customer] ?? '' });
+    group.jobs.push({
+      id,
+      number: row[mapping.number] ?? '',
+      name: row[mapping.job] || 'Untitled job',
+      customer: row[mapping.customer] ?? '',
+      due,
+      date: dateKey(due),
+    });
     groups.set(key, group);
   });
   return {
@@ -118,25 +129,25 @@ export function organizeJobs(csv: Csv, mapping: Mapping) {
   };
 }
 
-export const exampleCsv = `Location,Wanted Date,Document Title,Account
-CC - 10 Digital Press,10/14/2026,Autumn product lookbook,Juniper Goods
-CC - 10 Digital Press,10/14/2026,New member welcome cards,Fieldwork Studio
-CC - 10 Digital Press,10/15/2026,Fall event invitations,The Good Society
-CC - 10 Digital Press,10/16/2026,Seasonal menu inserts,Little Olive Kitchen
-CC - 10 Digital Press,10/16/2026,Retail shelf talkers,Northline Market
-CC - 10 Digital Press,10/19/2026,Studio appointment cards,Morrow Creative
-CC - 15 Finishing,10/14/2026,Annual report booklets,Cedar & Co.
-CC - 15 Finishing,10/15/2026,Gift box sleeves,Wilder Supply
-CC - 15 Finishing,10/16/2026,Product sample folders,Paper Street
-CC - 15 Finishing,10/19/2026,Holiday mailer assembly,Brightline Press
-O - 4 Wide Format,10/15/2026,Storefront window graphics,Northline Market
-O - 4 Wide Format,10/16/2026,Wayfinding signage,Fieldwork Studio
-O - 4 Wide Format,10/19/2026,Exhibit display panels,Southbank Gallery
-Laser Engraving,10/19/2026,Engraved desk plates,Cedar & Co.
-M - 04 Production,10/21/2026,Window decals,Juniper Goods
-P - 2 Production,10/21/2026,Welcome signage,Paper Street
-,10/19/2026,Thank-you postcards,Little Olive Kitchen
-,10/20/2026,Workshop registration packets,The Good Society
-CC - 22 Done Bill,10/13/2026,Previous campaign flyers,Juniper Goods`;
+export const exampleCsv = `Location,Wanted Date,Document No.,Document Title,Account
+CC - 10 Digital Press,10/14/2026,01001,Autumn product lookbook,Juniper Goods
+CC - 10 Digital Press,10/14/2026,01002,New member welcome cards,Fieldwork Studio
+CC - 10 Digital Press,10/15/2026,01003,Fall event invitations,The Good Society
+CC - 10 Digital Press,10/16/2026,01004,Seasonal menu inserts,Little Olive Kitchen
+CC - 10 Digital Press,10/16/2026,01005,Retail shelf talkers,Northline Market
+CC - 10 Digital Press,10/19/2026,01006,Studio appointment cards,Morrow Creative
+CC - 15 Finishing,10/14/2026,01007,Annual report booklets,Cedar & Co.
+CC - 15 Finishing,10/15/2026,01008,Gift box sleeves,Wilder Supply
+CC - 15 Finishing,10/16/2026,01009,Product sample folders,Paper Street
+CC - 15 Finishing,10/19/2026,01010,Holiday mailer assembly,Brightline Press
+O - 4 Wide Format,10/15/2026,01011,Storefront window graphics,Northline Market
+O - 4 Wide Format,10/16/2026,01012,Wayfinding signage,Fieldwork Studio
+O - 4 Wide Format,10/19/2026,01013,Exhibit display panels,Southbank Gallery
+Laser Engraving,10/19/2026,01014,Engraved desk plates,Cedar & Co.
+M - 04 Production,10/21/2026,01015,Window decals,Juniper Goods
+P - 2 Production,10/21/2026,01016,Welcome signage,Paper Street
+,10/19/2026,01017,Thank-you postcards,Little Olive Kitchen
+,10/20/2026,01018,Workshop registration packets,The Good Society
+CC - 22 Done Bill,10/13/2026,01019,Previous campaign flyers,Juniper Goods`;
 
 export const exampleData = parseCsv(exampleCsv);

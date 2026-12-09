@@ -111,7 +111,8 @@
 .paper-columns { display: grid; grid-template-columns: 349px 349px; gap: 22px; }
 .paper-job { display: grid; grid-template-columns: 15px minmax(0, 1fr) auto; column-gap: 8px; padding: 7px 1px; border-bottom: 1px solid #e4e8f0; }
 .paper-check { width: 13px; height: 13px; margin-top: 2px; border: 1px solid #52617b; border-radius: 2px; }
-.paper-job-name, .paper-customer, .paper-due { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 12; overflow: hidden; overflow-wrap: anywhere; }
+.paper-job-number, .paper-job-name, .paper-customer, .paper-due { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 12; overflow: hidden; overflow-wrap: anywhere; }
+.paper-job-number { color: #18243b; font-size: 13px; font-weight: 750; font-variant-numeric: tabular-nums; margin-bottom: 1px; }
 .paper-job-name { color: #18243b; font-weight: 750; font-size: 14px; }
 .paper-customer { color: #47556f; font-size: 12px; margin-top: 1px; }
 .paper-due { color: #3e4c68; font-size: 11px; font-weight: 700; max-width: 98px; text-align: right; padding-top: 2px; }
