@@ -139,6 +139,9 @@
 }
 .pdf-capture { position: fixed; top: 0; left: -10000px; pointer-events: none; }
 .pdf-capture .paper, .pdf-capture .paper * { color: #000 !important; border-color: #000 !important; box-shadow: none !important; }
+/* html2canvas adds a 1px GIF to the live document to measure text baselines.
+   Tailwind's block image reset moves that probe onto its own line. */
+body:has(> .pdf-capture) > div > img[width='1'][height='1'][src^='data:image/gif;'] { display: inline !important; }
 @page { size: letter portrait; margin: 0; }
 @media print {
   html, body, #root, .flow-app { margin: 0 !important; padding: 0 !important; background: white !important; }
