@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ColumnMapping } from '@/components/ColumnMapping';
 import { ChecklistPreview } from '@/components/ChecklistPreview';
 import { BrandMark, UploadArt } from '@/components/PrintFlowArt';
+import { downloadChecklistPdf } from '@/lib/checklistPdf';
 import { exampleData, matchHeaders, organizeJobs, parseCsv, shopNames, shopOrder, validMapping, type Csv, type Mapping, type Shop } from '@/lib/production';
 import '../App.css';
 
@@ -17,8 +18,9 @@ const Index = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [pdfHint, setPdfHint] = useState(false);
+  const [pdfStatus, setPdfStatus] = useState<'idle' | 'working' | 'started' | 'failed'>('idle');
   const fileInput = useRef<HTMLInputElement>(null);
+  const printPages = useRef<HTMLDivElement>(null);
   const dragDepth = useRef(0);
   const readVersion = useRef(0);
   const { groups, excluded } = useMemo(() => organizeJobs(source?.csv ?? exampleData, source?.mapping ?? exampleMapping), [source]);
@@ -32,7 +34,6 @@ const Index = () => {
     setDraft(null);
     setSelection('all');
     setError('');
-    setPdfHint(false);
   }
 
   async function importFile(file: File) {
@@ -61,12 +62,25 @@ const Index = () => {
     if (file) void importFile(file);
   }
 
-  function exportChecklist(pdf: boolean) {
-    setPdfHint(pdf);
+  const checklistTitle = `Production Checklist${source ? '' : ' (Example)'} – ${scope}`;
+
+  function printChecklist() {
     const title = document.title;
-    document.title = `Production Checklist${source ? '' : ' (Example)'} – ${scope}`;
+    document.title = checklistTitle;
     try { window.print(); }
     finally { document.title = title; }
+  }
+
+  async function savePdf() {
+    const pages = printPages.current;
+    if (!pages?.childElementCount || pdfStatus === 'working') return;
+    setPdfStatus('working');
+    try {
+      await downloadChecklistPdf(pages, checklistTitle);
+      setPdfStatus('started');
+    } catch {
+      setPdfStatus('failed');
+    }
   }
 
   return <div className="flow-app">
@@ -142,14 +156,14 @@ const Index = () => {
 
           <section className="setup-step">
             <StepTitle number="03" icon={<Printer size={17} />} title="Print or export" subtitle="Ready for the production floor." />
-            <Button className="flow-button primary-action w-full" disabled={!total} onClick={() => exportChecklist(false)}><Printer size={17} /> Print checklist</Button>
-            <Button className="flow-button outline-action export-secondary w-full" disabled={!total} onClick={() => exportChecklist(true)}><FileDown size={17} /> Save as PDF</Button>
-            <p className="filter-note" role={pdfHint ? 'status' : undefined}>{pdfHint ? 'In the print dialog, set Destination to “Save as PDF”, then choose Save.' : 'US Letter · Portrait · Two columns'}</p>
+            <Button className="flow-button primary-action w-full" disabled={!total} onClick={printChecklist}><Printer size={17} /> Print checklist</Button>
+            <Button className="flow-button outline-action export-secondary w-full" disabled={!total || pdfStatus === 'working'} onClick={savePdf}><FileDown size={17} /> {pdfStatus === 'working' ? 'Preparing PDF…' : 'Download PDF'}</Button>
+            <p className="filter-note" role="status">{pdfStatus === 'failed' ? 'Couldn’t create the PDF. Please try again.' : pdfStatus === 'started' ? 'PDF ready. Check your browser’s downloads.' : 'US Letter · Portrait · Two columns'}</p>
           </section>
           <div className="setup-foot"><LockKeyhole size={14} /> Your CSV stays in this browser.</div>
         </aside>
 
-        <ChecklistPreview key={`${source?.fileName ?? ''}:${selection}`} groups={visibleGroups} sample={!source} />
+        <ChecklistPreview key={`${source?.fileName ?? ''}:${selection}`} groups={visibleGroups} sample={!source} printPagesRef={printPages} />
       </div>
       <footer className="flow-footer screen-only flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-2"><ListChecks size={15} /> PrintFlow Organizer</span>

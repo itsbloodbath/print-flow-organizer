@@ -137,10 +137,12 @@
 @media (prefers-reduced-motion: reduce) {
   .flow-app *, .flow-app *::before, .flow-app *::after { transition-duration: 0s !important; }
 }
+.pdf-capture { position: fixed; top: 0; left: -10000px; pointer-events: none; }
+.pdf-capture .paper, .pdf-capture .paper * { color: #000 !important; border-color: #000 !important; box-shadow: none !important; }
 @page { size: letter portrait; margin: 0; }
 @media print {
   html, body, #root, .flow-app { margin: 0 !important; padding: 0 !important; background: white !important; }
-  .screen-only, .paper-measure, [data-state][role='dialog'], body > div[data-state] { display: none !important; }
+  .screen-only, .paper-measure, .pdf-capture, [data-state][role='dialog'], body > div[data-state] { display: none !important; }
   .flow-width, .flow-workspace, .preview-card { display: block; width: auto; max-width: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
   .print-only { display: block; }
   .paper { height: 1055px; break-inside: avoid; break-after: page; }

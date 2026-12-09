@@ -65,7 +65,7 @@ function paginate(groups: LocationGroup[], rows: Map<number, number>, headers: M
   return pages;
 }
 
-export function ChecklistPreview({ groups, sample }: { groups: LocationGroup[]; sample: boolean }) {
+export function ChecklistPreview({ groups, sample, printPagesRef }: { groups: LocationGroup[]; sample: boolean; printPagesRef: React.Ref<HTMLDivElement> }) {
   const [pages, setPages] = useState<Page[]>([]);
   const [pageIndex, setPageIndex] = useState(0);
   const [scale, setScale] = useState(0);
@@ -117,7 +117,7 @@ export function ChecklistPreview({ groups, sample }: { groups: LocationGroup[]; 
         </div>
       </div>
     </div>
-    <div className="print-only" aria-hidden="true">
+    <div className="print-only" aria-hidden="true" ref={printPagesRef}>
       {pages.map((page, index) => <Paper key={index} page={page} number={index + 1} pageCount={pages.length} sample={sample} />)}
     </div>
     <div className="paper-measure" aria-hidden="true" ref={measure}>
