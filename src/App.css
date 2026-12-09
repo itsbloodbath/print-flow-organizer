@@ -105,7 +105,7 @@
 .paper-example { white-space: nowrap; color: #775316; font-weight: 700; }
 .paper-body { flex: 1; }
 .paper-group + .paper-group { margin-top: 16px; }
-.paper-group-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-block: 1px solid #d7deeb; background: #f1f4f9; padding: 7px 9px; font-size: 12px; letter-spacing: .07em; font-weight: 800; line-height: 1.2; text-transform: uppercase; }
+.paper-group-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-block: 1px solid #d7deeb; background: #e8e8e8; padding: 7px 9px; font-size: 12px; letter-spacing: .07em; font-weight: 800; line-height: 1.2; text-transform: uppercase; }
 .paper-group-name { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
 .paper-group-count { font-size: 11px; letter-spacing: 0; text-transform: none; color: #48556e; white-space: nowrap; }
 .paper-columns { display: grid; grid-template-columns: 349px 349px; gap: 22px; }
@@ -146,5 +146,5 @@
   .paper { height: 1055px; break-inside: avoid; break-after: page; }
   .paper:last-child { break-after: auto; }
   .paper, .paper * { color: #000 !important; border-color: #000 !important; box-shadow: none !important; }
-  .paper-group-title { background: none; }
+  .paper-group-title { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
