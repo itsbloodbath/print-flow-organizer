@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ClipboardList, FileText, LayoutPanelTop } from 'lucide-react';
-import { displayDue, type Job, type LocationGroup } from '@/lib/production';
+import { displayDue, shopNames, type Job, type LocationGroup } from '@/lib/production';
 
 type Section = { group: LocationGroup; start: number; split: number; end: number };
 type Page = Section[];
@@ -18,6 +18,7 @@ function paginate(groups: LocationGroup[], rows: Map<number, number>, headers: M
   }
 
   for (const group of groups) {
+    if (page.length && page[0].group.shop !== group.shop) nextPage();
     const count = group.jobs.length;
     const prefix = [0];
     for (const job of group.jobs) prefix.push(prefix[prefix.length - 1] + rows.get(job.id)!);
@@ -64,7 +65,7 @@ function paginate(groups: LocationGroup[], rows: Map<number, number>, headers: M
   return pages;
 }
 
-export function ChecklistPreview({ groups, sample, scope }: { groups: LocationGroup[]; sample: boolean; scope: string }) {
+export function ChecklistPreview({ groups, sample }: { groups: LocationGroup[]; sample: boolean }) {
   const [pages, setPages] = useState<Page[]>([]);
   const [pageIndex, setPageIndex] = useState(0);
   const [scale, setScale] = useState(0);
@@ -103,9 +104,9 @@ export function ChecklistPreview({ groups, sample, scope }: { groups: LocationGr
       <div className="preview-desk">
         {total ? <div className="paper-rig" ref={rig}>
           <div className="preview-sheet" style={{ '--paper-scale': scale } as React.CSSProperties}>
-            {pages[current] && <Paper page={pages[current]} number={current + 1} pageCount={pages.length} sample={sample} scope={scope} total={total} />}
+            {pages[current] && <Paper page={pages[current]} number={current + 1} pageCount={pages.length} sample={sample} />}
           </div>
-        </div> : <div className="empty-checklist"><FileText size={29} /><h3>No active jobs to print</h3><p>Jobs in “Done Bill” locations are left off the checklist. Try a CSV with active jobs.</p></div>}
+        </div> : <div className="empty-checklist"><FileText size={29} /><h3>No active jobs to print</h3><p>“Done Bill” and “Todd C” jobs are left off the checklist. Try a CSV with active jobs.</p></div>}
       </div>
       <div className="preview-pagination flex items-center justify-between gap-3">
         <span className="paper-format flex items-center gap-2"><LayoutPanelTop size={14} /> US Letter <span aria-hidden="true">·</span> Two columns</span>
@@ -117,7 +118,7 @@ export function ChecklistPreview({ groups, sample, scope }: { groups: LocationGr
       </div>
     </div>
     <div className="print-only" aria-hidden="true">
-      {pages.map((page, index) => <Paper key={index} page={page} number={index + 1} pageCount={pages.length} sample={sample} scope={scope} total={total} />)}
+      {pages.map((page, index) => <Paper key={index} page={page} number={index + 1} pageCount={pages.length} sample={sample} />)}
     </div>
     <div className="paper-measure" aria-hidden="true" ref={measure}>
       <div className="paper">
@@ -131,12 +132,14 @@ export function ChecklistPreview({ groups, sample, scope }: { groups: LocationGr
   </section>;
 }
 
-function Paper({ page, number, pageCount, sample, scope, total }: { page: Page; number: number; pageCount: number; sample: boolean; scope: string; total: number }) {
-  return <article className="paper" aria-label={`Production checklist, page ${number}`}>
+function Paper({ page, number, pageCount, sample }: { page: Page; number: number; pageCount: number; sample: boolean }) {
+  const shop = shopNames[page[0].group.shop];
+  const jobsOnPage = page.reduce((count, section) => count + section.end - section.start, 0);
+  return <article className="paper" aria-label={`${shop} production checklist, page ${number}`}>
     <div className="paper-heading">
       <div className="paper-kicker">PRINTFLOW ORGANIZER</div>
       <h3 className="paper-title">Production Checklist</h3>
-      <div className="paper-meta"><span title={scope}>{scope} · {total} {total === 1 ? 'job' : 'jobs'}</span>{sample && <span className="paper-example">SAMPLE CHECKLIST</span>}</div>
+      <div className="paper-meta"><span><strong>{shop}</strong> · {jobsOnPage} {jobsOnPage === 1 ? 'job' : 'jobs'} on this page</span>{sample && <span className="paper-example">SAMPLE CHECKLIST</span>}</div>
     </div>
     <div className="paper-body">
       {page.map(({ group, start, split, end }) => <section className="paper-group" key={group.key}>

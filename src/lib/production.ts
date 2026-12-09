@@ -9,7 +9,10 @@ export type Field = keyof typeof fields;
 export type Mapping = Record<Field, number>;
 export type Csv = { headers: string[]; rows: string[][] };
 export type Job = { id: number; name: string; customer: string; due: string; date: number | null };
-export type LocationGroup = { key: string; name: string; jobs: Job[] };
+export const shopNames = { CC: 'Coal City', M: 'Morris', O: 'Ottawa', P: 'Plainfield', unassigned: 'No shop assigned' } as const;
+export type Shop = keyof typeof shopNames;
+export const shopOrder = Object.keys(shopNames) as Shop[];
+export type LocationGroup = { key: string; name: string; shop: Shop; jobs: Job[] };
 
 export function parseCsv(source: string): Csv {
   const text = source.replace(/^\uFEFF/, '').trimStart();
@@ -54,9 +57,9 @@ export function parseCsv(source: string): Csv {
 
 const aliases: Record<Field, string[]> = {
   location: ['location', 'productionlocation', 'currentlocation', 'joblocation', 'worklocation', 'department', 'workcenter', 'workcentre', 'station'],
-  due: ['duedate', 'due', 'jobduedate', 'productionduedate', 'deliverydate', 'daterequired', 'deadline', 'datedue', 'promiseddate', 'requireddate'],
-  job: ['jobname', 'jobtitle', 'jobdescription', 'job', 'projectname', 'ordername', 'title', 'description'],
-  customer: ['customername', 'customer', 'clientname', 'client', 'companyname', 'company', 'accountname', 'account'],
+  due: ['wanteddate', 'duedate', 'due', 'jobduedate', 'productionduedate', 'deliverydate', 'daterequired', 'deadline', 'datedue', 'promiseddate', 'requireddate'],
+  job: ['documenttitle', 'jobname', 'jobtitle', 'jobdescription', 'job', 'projectname', 'ordername', 'title', 'description'],
+  customer: ['account', 'customername', 'customer', 'clientname', 'client', 'companyname', 'company', 'accountname'],
 };
 
 export function matchHeaders(headers: string[]): Mapping {
@@ -98,9 +101,11 @@ export function organizeJobs(csv: Csv, mapping: Mapping) {
   let excluded = 0;
   csv.rows.forEach((row, id) => {
     const location = (row[mapping.location] ?? '').replace(/\s+/g, ' ').trim();
-    if (/done\s+bill/i.test(location)) { excluded++; return; }
     const key = location.toLowerCase();
-    const group = groups.get(key) ?? { key, name: location || 'Unassigned', jobs: [] };
+    if (/done\s+bill/i.test(location) || key === 'todd c') { excluded++; return; }
+    const prefix = location.match(/^(CC|M|O|P)\s*[-–—]\s*/i)?.[1].toUpperCase() as Exclude<Shop, 'unassigned'> | undefined;
+    const shop = key === 'laser engraving' ? 'M' : prefix ?? 'unassigned';
+    const group = groups.get(key) ?? { key, name: location || 'Unassigned', shop, jobs: [] };
     const due = row[mapping.due] ?? '';
     group.jobs.push({ id, due, date: dateKey(due), name: row[mapping.job] || 'Untitled job', customer: row[mapping.customer] ?? '' });
     groups.set(key, group);
@@ -108,27 +113,30 @@ export function organizeJobs(csv: Csv, mapping: Mapping) {
   return {
     excluded,
     groups: [...groups.values()]
-      .sort((a, b) => !a.key ? 1 : !b.key ? -1 : collator.compare(a.name, b.name))
+      .sort((a, b) => shopOrder.indexOf(a.shop) - shopOrder.indexOf(b.shop) || Number(!a.key) - Number(!b.key) || collator.compare(a.name, b.name))
       .map(group => ({ ...group, jobs: group.jobs.sort((a, b) => (a.date ?? Infinity) - (b.date ?? Infinity) || a.id - b.id) })),
   };
 }
 
-export const exampleCsv = `Location,Due Date,Job Name,Customer Name
-Digital Press,10/14/2026,Autumn product lookbook,Juniper Goods
-Digital Press,10/14/2026,New member welcome cards,Fieldwork Studio
-Digital Press,10/15/2026,Fall event invitations,The Good Society
-Digital Press,10/16/2026,Seasonal menu inserts,Little Olive Kitchen
-Digital Press,10/16/2026,Retail shelf talkers,Northline Market
-Digital Press,10/19/2026,Studio appointment cards,Morrow Creative
-Finishing,10/14/2026,Annual report booklets,Cedar & Co.
-Finishing,10/15/2026,Gift box sleeves,Wilder Supply
-Finishing,10/16/2026,Product sample folders,Paper Street
-Finishing,10/19/2026,Holiday mailer assembly,Brightline Press
-Wide Format,10/15/2026,Storefront window graphics,Northline Market
-Wide Format,10/16/2026,Wayfinding signage,Fieldwork Studio
-Wide Format,10/19/2026,Exhibit display panels,Southbank Gallery
+export const exampleCsv = `Location,Wanted Date,Document Title,Account
+CC - 10 Digital Press,10/14/2026,Autumn product lookbook,Juniper Goods
+CC - 10 Digital Press,10/14/2026,New member welcome cards,Fieldwork Studio
+CC - 10 Digital Press,10/15/2026,Fall event invitations,The Good Society
+CC - 10 Digital Press,10/16/2026,Seasonal menu inserts,Little Olive Kitchen
+CC - 10 Digital Press,10/16/2026,Retail shelf talkers,Northline Market
+CC - 10 Digital Press,10/19/2026,Studio appointment cards,Morrow Creative
+CC - 15 Finishing,10/14/2026,Annual report booklets,Cedar & Co.
+CC - 15 Finishing,10/15/2026,Gift box sleeves,Wilder Supply
+CC - 15 Finishing,10/16/2026,Product sample folders,Paper Street
+CC - 15 Finishing,10/19/2026,Holiday mailer assembly,Brightline Press
+O - 4 Wide Format,10/15/2026,Storefront window graphics,Northline Market
+O - 4 Wide Format,10/16/2026,Wayfinding signage,Fieldwork Studio
+O - 4 Wide Format,10/19/2026,Exhibit display panels,Southbank Gallery
+Laser Engraving,10/19/2026,Engraved desk plates,Cedar & Co.
+M - 04 Production,10/21/2026,Window decals,Juniper Goods
+P - 2 Production,10/21/2026,Welcome signage,Paper Street
 ,10/19/2026,Thank-you postcards,Little Olive Kitchen
 ,10/20/2026,Workshop registration packets,The Good Society
-Done Bill,10/13/2026,Previous campaign flyers,Juniper Goods`;
+CC - 22 Done Bill,10/13/2026,Previous campaign flyers,Juniper Goods`;
 
 export const exampleData = parseCsv(exampleCsv);

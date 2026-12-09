@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ColumnMapping } from '@/components/ColumnMapping';
 import { ChecklistPreview } from '@/components/ChecklistPreview';
 import { BrandMark, UploadArt } from '@/components/PrintFlowArt';
-import { exampleData, matchHeaders, organizeJobs, parseCsv, validMapping, type Csv, type Mapping } from '@/lib/production';
+import { exampleData, matchHeaders, organizeJobs, parseCsv, shopNames, shopOrder, validMapping, type Csv, type Mapping, type Shop } from '@/lib/production';
 import '../App.css';
 
 type Import = { fileName: string; csv: Csv; mapping: Mapping };
@@ -13,7 +13,7 @@ const exampleMapping = matchHeaders(exampleData.headers);
 const Index = () => {
   const [source, setSource] = useState<Import | null>(null);
   const [draft, setDraft] = useState<Import | null>(null);
-  const [location, setLocation] = useState('all');
+  const [selection, setSelection] = useState('all');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -22,14 +22,15 @@ const Index = () => {
   const dragDepth = useRef(0);
   const readVersion = useRef(0);
   const { groups, excluded } = useMemo(() => organizeJobs(source?.csv ?? exampleData, source?.mapping ?? exampleMapping), [source]);
-  const visibleGroups = useMemo(() => groups.filter(group => location === 'all' || `location:${group.key}` === location), [groups, location]);
+  const visibleGroups = useMemo(() => groups.filter(group => selection === 'all' || selection === `shop:${group.shop}` || selection === `location:${group.key}`), [groups, selection]);
   const total = visibleGroups.reduce((count, group) => count + group.jobs.length, 0);
-  const scope = location === 'all' ? 'All locations' : visibleGroups[0]?.name ?? 'All locations';
+  const scope = selection.startsWith('shop:') ? shopNames[selection.slice(5) as Shop]
+    : selection.startsWith('location:') ? visibleGroups[0].name : 'All shops';
 
   function applyImport(next: Import | null) {
     setSource(next);
     setDraft(null);
-    setLocation('all');
+    setSelection('all');
     setError('');
     setPdfHint(false);
   }
@@ -83,7 +84,7 @@ const Index = () => {
       <section className="flow-intro screen-only" aria-labelledby="flow-title">
         <div className="eyebrow"><span /> PRODUCTION WORKSPACE</div>
         <h1 id="flow-title">Production checklist<span>.</span></h1>
-        <p>Turn your active jobs CSV into a clean, printable checklist organized by location and due date.</p>
+        <p>Turn your active jobs CSV into a clean, printable checklist organized by shop, production location, and due date.</p>
       </section>
 
       <div className="flow-workspace">
@@ -119,16 +120,24 @@ const Index = () => {
           </section>
 
           <section className="setup-step">
-            <StepTitle number="02" icon={<Filter size={17} />} title="Filter by location" subtitle="Print everything or pick a location." />
+            <StepTitle number="02" icon={<Filter size={17} />} title="Choose what to print" subtitle="Choose all shops, one shop, or one location." />
             <div className="select-wrap">
               <Layers3 size={16} className="select-leading" />
-              <select aria-label="Filter by location" className="flow-select location-select" value={location} onChange={event => setLocation(event.target.value)}>
-                <option value="all">All locations</option>
-                {groups.map(group => <option key={group.key} value={`location:${group.key}`}>{group.name} ({group.jobs.length})</option>)}
+              <select aria-label="Filter by shop or production location" className="flow-select location-select" value={selection} onChange={event => setSelection(event.target.value)}>
+                <option value="all">All shops</option>
+                {shopOrder.map(shop => {
+                  const locations = groups.filter(group => group.shop === shop);
+                  if (!locations.length) return null;
+                  const jobs = locations.reduce((count, group) => count + group.jobs.length, 0);
+                  return <optgroup key={shop} label={shopNames[shop]}>
+                    <option value={`shop:${shop}`}>{shop === 'unassigned' ? 'All jobs with no shop' : `All ${shopNames[shop]} locations`} ({jobs})</option>
+                    {locations.map(group => <option key={group.key} value={`location:${group.key}`}>{group.name} ({group.jobs.length})</option>)}
+                  </optgroup>;
+                })}
               </select>
               <ChevronDown size={16} className="select-trailing" />
             </div>
-            <p className="filter-note">“Done Bill” locations are excluded automatically.{source && excluded > 0 ? ` ${excluded} ${excluded === 1 ? 'job' : 'jobs'} excluded.` : ''}</p>
+            <p className="filter-note">“Done Bill” and “Todd C” are excluded.{source && excluded > 0 ? ` ${excluded} ${excluded === 1 ? 'job' : 'jobs'} excluded.` : ''}</p>
           </section>
 
           <section className="setup-step">
@@ -140,11 +149,11 @@ const Index = () => {
           <div className="setup-foot"><LockKeyhole size={14} /> Your CSV stays in this browser.</div>
         </aside>
 
-        <ChecklistPreview key={`${source?.fileName ?? ''}:${location}`} groups={visibleGroups} sample={!source} scope={scope} />
+        <ChecklistPreview key={`${source?.fileName ?? ''}:${selection}`} groups={visibleGroups} sample={!source} />
       </div>
       <footer className="flow-footer screen-only flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-2"><ListChecks size={15} /> PrintFlow Organizer</span>
-        <span className="flex items-center gap-2"><CalendarDays size={14} /> Grouped by location, sorted by due date</span>
+        <span className="flex items-center gap-2"><CalendarDays size={14} /> Grouped by shop and location, sorted by due date</span>
       </footer>
     </main>
     {draft && <ColumnMapping csv={draft.csv} mapping={draft.mapping} setMapping={mapping => setDraft({ ...draft, mapping })} onClose={() => setDraft(null)} onApply={() => applyImport(draft)} />}
